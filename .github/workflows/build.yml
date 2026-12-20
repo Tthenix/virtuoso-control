@@ -1,7 +1,10 @@
 name: Build APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +26,9 @@ jobs:
         with:
           name: virtuoso-control-apk
           path: android/app/build/outputs/apk/release/*.apk
+      - name: Publish APK to apk branch
+        run: |
+          mkdir /tmp/out && cp android/app/build/outputs/apk/release/*.apk /tmp/out/virtuoso-control.apk
+          cd /tmp/out && git init -q -b apk && git add virtuoso-control.apk
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "APK ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" apk
